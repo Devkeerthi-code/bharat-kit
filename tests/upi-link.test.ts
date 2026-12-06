@@ -1,5 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { parseUpiLink } from "../src/upi";
+import { buildUpiLink, parseUpiLink, type UpiPaymentOptions } from "../src/upi";
 
 // Demo UPI IDs and links only.
 describe("parseUpiLink", () => {
@@ -35,5 +36,38 @@ describe("parseUpiLink", () => {
     ["upi://pay?pa=shop@okbank&am=99999999999999999", "INVALID_AMOUNT"],
   ])("rejects %j with %s", (link, reason) => {
     expect(parseUpiLink(link)).toMatchObject({ ok: false, reason });
+  });
+});
+
+describe("buildUpiLink and parseUpiLink", () => {
+  const handle = fc.stringMatching(/^[a-z0-9][a-z0-9._-]{1,20}$/);
+  const provider = fc.stringMatching(/^[a-z][a-z0-9]{1,10}$/);
+  // Any text a person might type, including &, =, %, +, # and non-Latin scripts.
+  const text = fc.string({ unit: "grapheme", minLength: 1, maxLength: 30 }).filter((s) => s.trim() !== "");
+
+  const options: fc.Arbitrary<UpiPaymentOptions> = fc.record(
+    {
+      payeeVpa: fc.tuple(handle, provider).map(([h, p]) => `${h}@${p}`),
+      payeeName: text,
+      amountPaise: fc.integer({ min: 1, max: 10_000_000_00 }),
+      note: text,
+      transactionRef: text,
+      merchantCode: fc.stringMatching(/^\d{4}$/),
+    },
+    { requiredKeys: ["payeeVpa", "payeeName"] },
+  );
+
+  it("every link bharat-kit builds parses back to the same payment", () => {
+    fc.assert(fc.property(options, (o) => {
+      const link = buildUpiLink(o);
+      if (!link.ok) return false;
+      const parsed = parseUpiLink(link.value);
+      const trim = (s: string | undefined) => (s === undefined ? undefined : s.trim());
+      expect(parsed).toEqual({
+        ok: true,
+        value: Object.fromEntries(Object.entries({ ...o, payeeName: trim(o.payeeName), note: trim(o.note), transactionRef: trim(o.transactionRef) }).filter(([, v]) => v !== undefined)),
+      });
+      return true;
+    }));
   });
 });
