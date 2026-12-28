@@ -205,8 +205,8 @@ The library needs no environment variables. The docs build reads two optional on
 1. Create an npm account and choose one way to authenticate:
    - Configure trusted publishing for this repository on npmjs.com.
    - Or add an automation token as the repository secret `NPM_TOKEN`.
-2. On a push to `main` with pending changesets, the `Release` workflow opens a "Version Packages" pull request.
-3. Merging that pull request publishes the new version to npm with provenance.
+2. Run the `Release` workflow from the Actions tab. With pending changesets it opens a "Version Packages" pull request.
+3. After merging that pull request, run the workflow again to publish the new version to npm with provenance.
 
 ## Contributing
 
