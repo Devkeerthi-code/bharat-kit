@@ -20,3 +20,6 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+    ignore:
+      # Runs the npm release; upgrade by hand when a release can be tested.
+      - dependency-name: changesets/action
