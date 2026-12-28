@@ -27,7 +27,7 @@ jobs:
       - run: npm run ci
       # With pending changesets this opens a "Version Packages" PR.
       # After merging that PR, run this again: with no changesets left, it publishes.
-      - uses: changesets/action@v1
+      - uses: changesets/action@v2
         with:
           publish: npm run release
           title: "chore: version packages"
